@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Abyss 09 · Подводная экспедиция</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 20%,#12334b,#060f20 68%);color:#dcf8ff;min-height:100svh;font:15px system-ui;display:grid;place-items:center}
+main{width:min(96vw,88vh,800px);padding:12px 0 22px}
+header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{padding:0 2px 12px}h1{font:900 24px monospace;letter-spacing:3px;margin:0}b{color:#62f9d0}small{color:#95b7cd;letter-spacing:1px;font:12px monospace}
+button{font:700 15px system-ui;color:#ddfafd;border:1px solid #2e5770;background:#112b42;border-radius:9px;min-height:42px;padding:0 15px;cursor:pointer;touch-action:none;user-select:none}
+button:hover,button:focus-visible{border-color:#62f9d0}button:active,.on{background:#216272}
+canvas{width:100%;display:block;image-rendering:pixelated;touch-action:none;border-radius:7px;outline:1px solid #37617b;box-shadow:0 14px 52px #0005;cursor:crosshair}
+nav{margin:14px 0 9px;flex-wrap:wrap}#start{background:#62f9d0;color:#06273b;border:0;min-width:114px}
+p{margin:8px 0 0;line-height:1.5;color:#afc8d9}#pad{display:flex;gap:5px}#pad button{padding:0;width:45px;font-size:21px}
+@media(max-width:560px){main{width:94vw}nav{justify-content:center}small{font-size:10px}#pad{order:2;width:100%;justify-content:center}#pad button{width:21%;height:55px}p{font-size:14px}h1{font-size:19px}}
+</style>
+<main>
+<header><h1>ABYSS <b>09</b></h1><small>ПОДВОДНАЯ ЭКСПЕДИЦИЯ</small></header>
+<canvas width="320" height="248" aria-label="Игровое поле подводной экспедиции"></canvas>
+<nav>
+<div class="row"><button id="start">Начать</button><button id="again" title="Начать заново (R)">Заново</button></div>
+<div id="pad"><button data-k="1" aria-label="Влево">←</button><button data-k="4" aria-label="Вверх">↑</button><button data-k="8" aria-label="Вниз">↓</button><button data-k="2" aria-label="Вправо">→</button></div>
+<button id="sound">Звук выкл.</button>
+</nav>
+<p>Соберите <b>9 жемчужин</b> и вернитесь к шлюзу <b>H</b>. Берегитесь розовых медуз. На три погружения у вас три жизни.</p>
+<p>Стрелки или WASD · Пробел — пауза · На экране удерживайте точку в нужном направлении.</p>
+</main>
+<script>
+'use strict';
+const $=s=>document.querySelector(s),canvas=$('canvas'),ctx=canvas.getContext('2d');
+const bytes=Uint8Array.from(atob('@ROM@'),c=>c.charCodeAt(0));
+const api=new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports;
+if(api.boot())throw Error('ROM');
+let held=0,pending=0,aim=null,frame=0,last=0,audio=null,sound=false;
+const keys={ArrowLeft:1,ArrowRight:2,ArrowUp:4,ArrowDown:8,KeyA:1,KeyD:2,KeyW:4,KeyS:8,Space:16,Enter:16,KeyR:32};
+function press(k){pending=k;if(k<16)held=k}
+function release(){held=0;aim=null;document.querySelectorAll('.on').forEach(b=>b.classList.remove('on'))}
+addEventListener('keydown',e=>{
+ if(!keys[e.code]||e.ctrlKey||e.metaKey||e.altKey)return;
+ e.preventDefault();if(!e.repeat)press(keys[e.code]);
+});
+addEventListener('keyup',e=>{if(held===keys[e.code])held=0});
+addEventListener('blur',()=>{release();pending=api.state()===1?16:0});
+$('#start').onclick=()=>press(16);
+$('#again').onclick=()=>press(32);
+$('#sound').onclick=()=>{
+ audio=audio||new AudioContext();audio.resume();sound=!sound;
+ $('#sound').textContent=sound?'Звук вкл.':'Звук выкл.';tone(660);
+};
+function tone(hz){
+ if(!sound)return;
+ const osc=audio.createOscillator(), gain=audio.createGain(),t=audio.currentTime;
+ osc.type='triangle';osc.frequency.value=hz;
+ gain.gain.setValueAtTime(.14,t);gain.gain.exponentialRampToValueAtTime(.001,t+.19);
+ osc.connect(gain);gain.connect(audio.destination);osc.start();osc.stop(t+.2);
+}
+for(const el of document.querySelectorAll('[data-k],canvas')){
+ function coords(e){let r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*320/r.width,(e.clientY-r.top)*248/r.height]}
+ el.onpointerdown=e=>{
+  el.setPointerCapture(e.pointerId);
+  if(el===canvas){const p=coords(e);pending=api.steer(...p);if(api.state()===1)aim=p}
+  else {press(Number(el.dataset.k));el.classList.add('on')}
+ };
+ el.onpointermove=e=>{if(aim&&el===canvas)aim=coords(e)};
+ el.onpointerup=el.onpointercancel=el.onlostpointercapture=release;
+}
+function loop(t){
+ if(t-last>=100){
+  last=t-(t-last)%100;
+  let score=api.peek(6),lives=api.peek(7),mode=api.state();
+  if(api.tick(pending||(aim&&mode===1?api.steer(...aim):held)))throw Error('VM');
+  pending=0;
+  if(api.state()!==mode){tone(api.state()===3?96:524);release()}
+  else if(api.peek(7)<lives)tone(125);
+  else if(api.peek(6)>score)tone(880);
+  $('#start').textContent=['Начать','Пауза','Продолжить','Ещё раз','Ещё раз','Дальше'][api.state()];
+ }
+ let ptr=api.render(Math.floor(t*.03));
+ ctx.putImageData(new ImageData(new Uint8ClampedArray(api.memory.buffer,ptr,320*248*4),320,248),0,0);
+ requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</html>
