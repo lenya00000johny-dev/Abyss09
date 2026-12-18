@@ -1,0 +1,114 @@
+# The engine supplies keys and an immutable map in layout.
+# mode: 0 attract, 1 playing, 2 paused, 3 lost, 4 clear, 5 docked
+# Control bits: 1 left, 2 right, 4 up, 8 down, 16 action, 32 reset.
+fresh = 0
+if keys & 32:
+    fresh = 1
+elif mode == 0:
+    if keys > 0:
+        fresh = 1
+elif keys & 16:
+    if mode == 1:
+        mode = 2
+    elif mode == 2:
+        mode = 1
+    elif mode == 5:
+        fresh = 2
+    else:
+        fresh = 1
+
+if fresh > 0:
+    if fresh == 1:
+        stage = 1
+        points = 0
+        lives = 3
+    else:
+        stage = stage + 1
+    mode = 1
+    oxygen = 800 - stage * 100
+    collected = 0
+    ticks = 0
+    shield = 0
+    facing = 0
+    player = 18
+    dock = 18
+    i = 0
+    while i < 187:
+        if stage == 2:
+            source = i // 17 * 17 + 16 - i % 17
+            dock = 32
+        elif stage == 3:
+            source = 186 - i
+            dock = 168
+        else:
+            source = i
+        board[i] = layout[source]
+        i = i + 1
+    player = dock
+    enemy[0] = 57
+    enemy[1] = 97
+    enemy[2] = 125
+    direction[0] = 1
+    direction[1] = 0
+    direction[2] = 1
+
+elif mode == 1:
+    ticks = ticks + 1
+    oxygen = oxygen - 1
+    if shield > 0:
+        shield = shield - 1
+    target = player
+    if keys & 1:
+        target = player - 1
+        facing = 1
+    elif keys & 2:
+        target = player + 1
+        facing = 0
+    elif keys & 4:
+        target = player - 17
+    elif keys & 8:
+        target = player + 17
+    if board[target] == 1:
+        target = player
+
+    hit = 0
+    i = 0
+    while i < 3:
+        if target == enemy[i]:
+            hit = 1
+        if ticks % (6 - stage) == 0:
+            if enemy[i] % 17 == 15:
+                direction[i] = 0
+            elif enemy[i] % 17 == 1:
+                direction[i] = 1
+            enemy[i] = enemy[i] + direction[i] * 2 - 1
+        if target == enemy[i]:
+            hit = 1
+        i = i + 1
+
+    if shield > 0:
+        hit = 0
+    if hit == 1:
+        lives = lives - 1
+        player = dock
+        shield = 18
+    else:
+        player = target
+        if board[player] == 2:
+            board[player] = 0
+            collected = collected + 1
+            points = points + 100
+            if oxygen < 680:
+                oxygen = oxygen + 20
+    if lives == 0:
+        mode = 3
+    elif oxygen == 0:
+        mode = 3
+    elif collected == 9:
+        if player == dock:
+            points = points + oxygen
+            if stage == 3:
+                mode = 4
+            else:
+                mode = 5
+
