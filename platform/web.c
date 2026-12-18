@@ -12,3 +12,6 @@ unsigned steer(int x,int y){
     if(ax>ay)return dx<0?LEFT_KEY:RIGHT_KEY;
     return dy<0?UP_KEY:DOWN_KEY;
 }
+unsigned score(void){return S(points);}
+unsigned hull(void){return S(lives);}
+unsigned pearls(void){return S(collected);}

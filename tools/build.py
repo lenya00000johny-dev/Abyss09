@@ -12,7 +12,7 @@ def cc(target,source,name,*flags):
 for port in sys.argv[1:] or ['web']:
     if port=='web':
         cc('wasm32-freestanding','platform/web.c','abyss.wasm','-nostdlib','-Wl,--no-entry',
-           *['-Wl,--export='+s for s in ['boot','tick','state','peek','steer','render']])
+           *['-Wl,--export='+s for s in ['boot','tick','state','peek','score','hull','pearls','steer','render']])
         template=Path('platform/web.html')
         if template.exists():
             data=base64.b64encode((out/'abyss.wasm').read_bytes()).decode()
@@ -27,7 +27,7 @@ for port in sys.argv[1:] or ['web']:
             d=out/('win-'+arch)
             d.mkdir(exist_ok=True)
             cc(arch+'-windows-gnu','platform/sdl.c',d.name+'/Abyss09.exe',
-               '-I'+str(lib/'include/SDL2'),str(lib/'lib/libSDL2.dll.a'),'-mwindows','-s')
+               '-I'+str(lib/'include/SDL2'),str(lib/'lib/libSDL2.dll.a'),'-s')
             shutil.copy(lib/'bin/SDL2.dll',d)
             shutil.copy(sdk/'LICENSE.txt',d/'LICENSE-SDL2.txt')
     else: raise SystemExit('Unknown target: '+port)

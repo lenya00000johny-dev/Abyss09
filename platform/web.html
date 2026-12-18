@@ -68,12 +68,12 @@ for(const el of document.querySelectorAll('[data-k],canvas')){
 function loop(t){
  if(t-last>=100){
   last=t-(t-last)%100;
-  let score=api.peek(6),lives=api.peek(7),mode=api.state();
+  let score=api.score(),lives=api.hull(),mode=api.state();
   if(api.tick(pending||(aim&&mode===1?api.steer(...aim):held)))throw Error('VM');
   pending=0;
   if(api.state()!==mode){tone(api.state()===3?96:524);release()}
-  else if(api.peek(7)<lives)tone(125);
-  else if(api.peek(6)>score)tone(880);
+  else if(api.hull()<lives)tone(125);
+  else if(api.score()>score)tone(880);
   $('#start').textContent=['Начать','Пауза','Продолжить','Ещё раз','Ещё раз','Дальше'][api.state()];
  }
  let ptr=api.render(Math.floor(t*.03));
