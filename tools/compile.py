@@ -8,7 +8,7 @@ binary = {ast.Add:'ADD', ast.Sub:'SUB', ast.Mult:'MUL', ast.Mod:'MOD',
           ast.BitAnd:'BAND', ast.Eq:'EQ', ast.Lt:'LT', ast.Gt:'GT',
           ast.FloorDiv:'QUOT'}
 arrays = {'board':64, 'layout':251, 'enemy':440, 'direction':448}
-symbols = {'keys':0}
+symbols = {'keys':0, 'mode':1}
 
 class Compiler:
     def __init__(self):
