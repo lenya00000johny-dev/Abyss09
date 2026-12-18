@@ -1,0 +1,27 @@
+name: Verify Linux builds
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install build dependencies
+        run: |
+          python -m pip install ziglang==0.13.0
+          python -c 'import ziglang,pathlib;print(pathlib.Path(ziglang.__file__).parent)' >> "$GITHUB_PATH"
+          sudo apt-get update
+          sudo apt-get install -y libsdl2-dev qemu-user
+      - name: Build and test
+        run: |
+          make linux desktop test
+          ./dist/abyss-linux-x86_64 </dev/null | grep 'ABYSS 09'
+          qemu-i386 ./dist/abyss-linux-x86 </dev/null | grep 'ABYSS 09'
+          SDL_VIDEODRIVER=dummy ABYSS_SMOKE=1 ./dist/abyss-sdl

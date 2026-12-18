@@ -1,5 +1,5 @@
 """Native and Wasm differential tests; run from repository root."""
-import os
+import os, sys
 import re
 import subprocess
 from pathlib import Path
@@ -16,6 +16,7 @@ def checksum(log):
         raise RuntimeError('Missing state hash')
     return match[1]
 
+invoke(sys.executable,'tests/compiler_test.py')
 hashes=[checksum(invoke('node','tests/web.js'))]
 targets=['x86-windows-gnu','x86_64-windows-gnu'] if os.name=='nt' else ['native']
 for target in targets:

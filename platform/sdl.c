@@ -1,6 +1,6 @@
 #define SDL_MAIN_HANDLED
 #include <SDL.h>
-#include "web.c"
+#include "api.h"
 static unsigned key(int k){
     switch(k){
     case SDLK_LEFT:case 'a':return LEFT_KEY;
