@@ -1,0 +1,11 @@
+dist/
+__pycache__/
+*.o
+*.pdb
+*.exe
+*.dll
+*.lib
+*.wasm
+*.obj
+*.pyc
+
